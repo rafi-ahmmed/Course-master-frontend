@@ -8,19 +8,19 @@ import { fetchMyEnrollments } from "../store/slices/enrollmentSlice";
 
 export default function MainLayout() {
     const dispatch = useDispatch();
-    const { token, isAuthenticated } = useSelector((state) => state.auth);
+    const { token, user, isAuthenticated } = useSelector((state) => state.auth);
 
     useEffect(() => {
-        if (token && !isAuthenticated) {
+        if (token && !user) {
             dispatch(getMeAsync());
         }
-    }, [token, isAuthenticated, dispatch]);
+    }, [token, user, dispatch]);
 
     useEffect(() => {
-        if (isAuthenticated) {
+        if (isAuthenticated && user) {
             dispatch(fetchMyEnrollments());
         }
-    }, [isAuthenticated, dispatch]);
+    }, [isAuthenticated, user, dispatch]);
 
     return (
         <div className="min-h-screen flex flex-col">

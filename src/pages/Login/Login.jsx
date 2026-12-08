@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { loginUser } from "../../services/auth.api";
-import { saveToken } from "../../utils/auth";
+import { useDispatch } from "react-redux";
+import { loginAsync } from "../../store/slices/authSlice";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff, LogIn, Sparkles, ShieldCheck, UserCheck } from "lucide-react";
 
 export default function Login() {
     const navigate = useNavigate();
+    const dispatch = useDispatch();
 
     const [form, setForm] = useState({ email: "", password: "" });
     const [showPassword, setShowPassword] = useState(false);
@@ -24,14 +25,14 @@ export default function Login() {
         try {
             setLoading(true);
             setError(null);
+            localStorage.removeItem("dev_bypass");
+            localStorage.removeItem("token");
 
-            const res = await loginUser(form);
-            saveToken(res.data.token);
-
-            navigate("/");
-            window.location.reload();
+            const data = await dispatch(loginAsync(form)).unwrap();
+            const role = data?.user?.role;
+            navigate(role === "admin" ? "/admin" : "/");
         } catch (err) {
-            setError(err.response?.data?.message || "Login failed. Please check your credentials.");
+            setError(typeof err === "string" ? err : "Login failed. Please check your credentials.");
         } finally {
             setLoading(false);
         }

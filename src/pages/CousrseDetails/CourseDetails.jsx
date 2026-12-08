@@ -17,6 +17,7 @@ export default function CourseDetails() {
     const { enrolling, error: enrollError, success, enrollments: myEnrollments } = useSelector((state) => state.enrollment);
     const { user, token, isAuthenticated } = useSelector((state) => state.auth);
     const [selectedBatchId, setSelectedBatchId] = useState(null);
+    
 
     useEffect(() => {
         dispatch(fetchCourseById(id));
@@ -34,13 +35,14 @@ export default function CourseDetails() {
     const isAdmin = user && user.role === "admin";
     const cannotEnroll = isAdmin || isCreator;
 
-    const alreadyEnrolled = !!myEnrollments?.find((e) => e.course?._id === id);
+    const alreadyEnrolled = !!myEnrollments?.find((e) => (e.course?._id || e.course) === id);
 
     const handleEnroll = async () => {
         // if user object not present but token exists, attempt to fetch profile
         if (!user && token) {
             try {
                 await dispatch(getMeAsync()).unwrap();
+            // eslint-disable-next-line no-unused-vars
             } catch (err) {
                 // ignore, will redirect to login below
             }
@@ -113,7 +115,7 @@ export default function CourseDetails() {
                             WebkitBackgroundClip: 'text',
                             WebkitTextFillColor: 'transparent',
                             backgroundClip: 'text'
-                        }}>৳ {course.price * 100}</p>
+                        }}>৳ {course.price?.toLocaleString() ?? 0}</p>
 
                         <div>
                             {isAdmin ? (
@@ -285,7 +287,7 @@ export default function CourseDetails() {
                                 );
                             })}
                         </div>
-                        {selectedBatchId && (
+                        {selectedBatchId !== null && (
                             <div className="mt-3 text-sm text-primary">
                                 ✓ Batch selected for enrollment
                             </div>

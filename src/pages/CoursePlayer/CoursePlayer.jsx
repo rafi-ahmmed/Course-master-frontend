@@ -60,7 +60,7 @@ export default function CoursePlayer() {
         const fetchEnrollment = async () => {
             try {
                 const res = await getMyEnrollments();
-                const userEnroll = res.data.find((e) => e.course?._id === id);
+                const userEnroll = res.data.find((e) => (e.course?._id || e.course) === id);
                 setEnrollment(userEnroll);
             } catch (err) {
                 console.error("Failed to load enrollment:", err);
@@ -88,7 +88,7 @@ export default function CoursePlayer() {
             else {
                 // fallback: re-fetch
                 const res = await getMyEnrollments();
-                const userEnroll = res.data.find((e) => e.course?._id === id);
+                const userEnroll = res.data.find((e) => (e.course?._id || e.course) === id);
                 setEnrollment(userEnroll);
             }
 
@@ -113,6 +113,9 @@ export default function CoursePlayer() {
 
     const module = currentCourse.syllabus?.[selectedModule];
     const lesson = module?.lessons?.[selectedLesson];
+    const isCurrentLessonCompleted = !!enrollment?.progress?.completedLessons?.some(
+        (completedId) => String(completedId) === String(lesson?._id)
+    );
 
     return (
         <div className="container mx-auto px-2 sm:px-4 py-2 sm:py-4">
@@ -139,9 +142,9 @@ export default function CoursePlayer() {
                         <div className="card bg-base-100 shadow">
                             <div className="card-body p-3 sm:p-6">
                                 <h3 className="card-title text-base sm:text-lg md:text-xl break-words">{lesson.title}</h3>
-                                <div className="bg-base-300 rounded overflow-hidden mt-2 sm:mt-4">
+                                <div className="aspect-video bg-base-300 rounded overflow-hidden mt-2 sm:mt-4">
                                     <iframe
-                                        style={{ height: '700px', width: '300px' }}
+                                        className="w-full h-full"
                                         src={convertToEmbedUrl(lesson.videoUrl)}
                                         title={lesson.title}
                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -152,10 +155,10 @@ export default function CoursePlayer() {
 
                                 <button
                                     onClick={handleMarkComplete}
-                                    disabled={!!enrollment?.progress?.completedLessons?.includes(lesson)}
-                                    className={`btn btn-sm sm:btn-md ${enrollment?.progress?.completedLessons?.includes(lesson) ? "btn-disabled" : "btn-success"} mt-3 sm:mt-4 w-full sm:w-auto`}
+                                    disabled={isCurrentLessonCompleted}
+                                    className={`btn btn-sm sm:btn-md ${isCurrentLessonCompleted ? "btn-disabled" : "btn-success"} mt-3 sm:mt-4 w-full sm:w-auto`}
                                 >
-                                    {enrollment?.progress?.completedLessons?.includes(lesson) ? "Completed ✓" : "✓ Mark as Complete"}
+                                    {isCurrentLessonCompleted ? "Completed ✓" : "✓ Mark as Complete"}
                                 </button>
                             </div>
                         </div>
@@ -189,6 +192,7 @@ export default function CoursePlayer() {
 
                     {lesson?.assignmentPrompt && (
                         <AssignmentSubmission
+                            key={lesson._id}
                             courseId={id}
                             lessonId={lesson._id}
                             prompt={lesson.assignmentPrompt}
@@ -199,6 +203,7 @@ export default function CoursePlayer() {
 
                     {lesson?.quiz && lesson.quiz.length > 0 && (
                         <QuizInterface
+                            key={lesson._id}
                             quiz={lesson.quiz}
                             courseId={id}
                             lessonId={lesson._id}
@@ -234,11 +239,9 @@ export default function CoursePlayer() {
                                                 const hasAssignment = !!les.assignmentPrompt;
                                                 const hasQuiz = les.quiz && les.quiz.length > 0;
                                                 const hasLiveClass = !!les.liveClassLink;
-                                                const isCompleted = enrollment?.progress?.completedLessons?.includes(les._id);
-                                                
-                                                // Check if live class is upcoming
-                                                const isUpcoming = hasLiveClass && les.liveClassDate && new Date(les.liveClassDate) > new Date();
-                                                const liveClassDate = hasLiveClass && les.liveClassDate ? new Date(les.liveClassDate) : null;
+                                                const isCompleted = enrollment?.progress?.completedLessons?.some(
+                                                    (completedId) => String(completedId) === String(les._id)
+                                                );
 
                                                 return (
                                                     <button
@@ -768,14 +771,14 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                                         >
                                             <input
                                                 type="radio"
-                                                name="quiz-option"
+                                                name={`question-${qIdx}`}
                                                 checked={answers[qIdx] === oIdx}
                                                 onChange={() => {
                                                     if (!loading) {
                                                         handleAnswer(qIdx, oIdx);
                                                     }
                                                 }}
-                                                disabled={loading || showResults}
+                                                disabled={loading}
                                                 className="radio radio-sm flex-shrink-0"
                                             />
                                             <span className="text-xs sm:text-sm flex-1">{option}</span>

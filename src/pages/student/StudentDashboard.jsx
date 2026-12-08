@@ -15,6 +15,8 @@ export default function StudentDashboard() {
     const [courseStats, setCourseStats] = useState({}); // { courseId: { quizStats, assignmentStats, courseData, lessonMap } }
     const [loadingStats, setLoadingStats] = useState({});
 
+   //  console.log(enrollments)
+
     // Cache for lesson title lookups to avoid repeated loops
     const lessonTitleCache = useRef({});
 
@@ -188,6 +190,7 @@ export default function StudentDashboard() {
                         const isExpanded = expandedCourse === courseId;
                         const stats = courseStats[courseId];
                         const isLoading = loadingStats[courseId];
+                        const percentage = enrollment.progress?.percent || 0;
 
                         return (
                             <div
@@ -258,7 +261,7 @@ export default function StudentDashboard() {
                                             </div>
                                             <div className="text-right">
                                                 <p className="text-2xl sm:text-3xl font-bold text-primary">
-                                                    {Math.round((enrollment.progress?.completedLessons?.length / (stats?.courseData?.syllabus?.reduce((acc, m) => acc + (m.lessons?.length || 0), 0))) * 100)}%
+                                                    {percentage}%
                                                 </p>
                                             </div>
                                         </div>
@@ -375,7 +378,8 @@ export default function StudentDashboard() {
                                                                     {stats.quizStats.submissions.map((quiz, idx) => {
                                                                         const lessonTitle = getLessonTitle(courseId, quiz.lessonId);
                                                                         // Format date once
-                                                                        const submittedDate = quiz.submittedAt ? new Date(quiz.submittedAt) : null;
+                                                                        const submittedRaw = quiz.submittedAt || quiz.createdAt;
+                                                                        const submittedDate = submittedRaw ? new Date(submittedRaw) : null;
                                                                         const dateStr = submittedDate ? submittedDate.toLocaleDateString() : 'N/A';
                                                                         const timeStr = submittedDate ? submittedDate.toLocaleTimeString() : '';
 
@@ -421,7 +425,8 @@ export default function StudentDashboard() {
                                                                     {stats.assignmentStats.submissions.map((assignment, idx) => {
                                                                         const lessonTitle = getLessonTitle(courseId, assignment.lessonId);
                                                                         // Format dates once
-                                                                        const submittedDate = assignment.submittedAt ? new Date(assignment.submittedAt) : null;
+                                                                        const submittedRaw = assignment.submittedAt || assignment.createdAt;
+                                                                        const submittedDate = submittedRaw ? new Date(submittedRaw) : null;
                                                                         const reviewedDate = assignment.reviewedAt ? new Date(assignment.reviewedAt) : null;
 
                                                                         return (
@@ -499,7 +504,7 @@ export default function StudentDashboard() {
                                                 </>
                                             ) : (
                                                 <div className="text-center py-4 text-base-content/70">
-                                                    Click "View Details" to load statistics
+                                                    Click "Details" to load statistics
                                                 </div>
                                             )}
                                         </div>

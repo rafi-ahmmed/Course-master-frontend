@@ -17,58 +17,68 @@ export default function CoursesSection() {
     const [page, setPage] = useState(1);
     const [limit] = useState(8);
     const [search, setSearch] = useState("");
+    const [submittedSearch, setSubmittedSearch] = useState("");
     const [sort, setSort] = useState("");
     const [category, setCategory] = useState("");
     const [tags, setTags] = useState("");
 
-    const fetchCourses = async () => {
-        try {
-            setLoading(true);
-            setError(null);
+    const handleSortChange = (val) => {
+        setSort(val);
+        setPage(1);
+    };
 
-            const params = {
-                page,
-                limit,
-                search: search || undefined,
-                sort: sort || undefined,
-                category: category || undefined,
-                tags: tags || undefined,
-            };
+    const handleCategoryChange = (val) => {
+        setCategory(val);
+        setPage(1);
+    };
 
-            const res = await getCourses(params);
-            setCourses(res.data.courses || []);
-            setTotalPages(res.data.totalPages || 1);
-        } catch (err) {
-            setError("Failed to load courses");
-        } finally {
-            setLoading(false);
-        }
+    const handleTagsChange = (val) => {
+        setTags(val);
+        setPage(1);
     };
 
     useEffect(() => {
+        const fetchCourses = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+
+                const params = {
+                    page,
+                    limit,
+                    search: submittedSearch.trim() || undefined,
+                    sort: sort || undefined,
+                    category: category || undefined,
+                    tags: tags || undefined,
+                };
+
+                const res = await getCourses(params);
+                setCourses(res.data.courses || []);
+                setTotalPages(res.data.totalPages || 1);
+            } catch {
+                setError("Failed to load courses");
+            } finally {
+                setLoading(false);
+            }
+        };
+
         fetchCourses();
-        // eslint-disable-next-line
-    }, [page, sort, category, tags]);
+    }, [page, limit, submittedSearch, sort, category, tags]);
 
     const onSearchSubmit = (e) => {
         e.preventDefault();
         setPage(1);
-        fetchCourses();
+        setSubmittedSearch(search);
     };
-
-    // reset page when filters change
-    useEffect(() => {
-        setPage(1);
-    }, [sort, category, tags]);
 
     return (
         <div className="space-y-6">
 
             <CoursesFilters
                 search={search} setSearch={setSearch}
-                sort={sort} setSort={setSort}
-                category={category} setCategory={setCategory}
-                tags={tags} setTags={setTags}
+                sort={sort} setSort={handleSortChange}
+                category={category} setCategory={handleCategoryChange}
+                tags={tags} setTags={handleTagsChange}
                 onSearchSubmit={onSearchSubmit}
             />
 

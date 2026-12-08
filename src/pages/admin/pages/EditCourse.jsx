@@ -1,48 +1,58 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchCourseById } from "../../../store/slices/coursesSlice";
+import { fetchCourseById, clearCurrentCourse } from "../../../store/slices/coursesSlice";
 import { useNavigate, useParams } from "react-router-dom";
-import { updateCourseAsync } from "../../../store/slices/adminSlice";
+import { updateCourseAsync, clearError } from "../../../store/slices/adminSlice";
+
+const formatLocalDateTime = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
 
 export default function EditCourse() {
     const { id } = useParams();
     const dispatch = useDispatch();
-    const navigate = useNavigate();
 
     const { currentCourse, detailLoading } = useSelector((state) => state.courses);
-    const { creating, error } = useSelector((state) => state.admin);
+    const { updating, error } = useSelector((state) => state.admin);
+
+    useEffect(() => {
+        dispatch(clearError());
+        dispatch(fetchCourseById(id));
+        return () => {
+            dispatch(clearCurrentCourse());
+            dispatch(clearError());
+        };
+    }, [dispatch, id]);
+
+    if (detailLoading || !currentCourse || currentCourse._id !== id) {
+        return (
+            <div className="flex justify-center py-12">
+                <span className="loading loading-spinner loading-lg"></span>
+            </div>
+        );
+    }
+
+    return <EditCourseForm key={currentCourse._id} id={id} course={currentCourse} creating={updating} error={error} />;
+}
+
+function EditCourseForm({ id, course, creating, error }) {
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
 
     const [form, setForm] = useState({
-        title: "",
-        description: "",
-        instructorName: "",
-        price: 0,
-        category: "",
-        tags: "",
-        batches: [],
-        syllabus: [],
+        title: course.title || "",
+        description: course.description || "",
+        instructorName: course.instructorName || "",
+        price: course.price || 0,
+        category: course.category || "",
+        tags: (course.tags || []).join(", "),
+        batches: course.batches || [],
+        syllabus: course.syllabus || [],
     });
-
-    useEffect(() => {
-        if (!currentCourse || currentCourse._id !== id) {
-            dispatch(fetchCourseById(id));
-        }
-    }, [dispatch, id, currentCourse]);
-
-    useEffect(() => {
-        if (currentCourse) {
-            setForm({
-                title: currentCourse.title || "",
-                description: currentCourse.description || "",
-                instructorName: currentCourse.instructorName || "",
-                price: currentCourse.price || 0,
-                category: currentCourse.category || "",
-                tags: (currentCourse.tags || []).join(", "),
-                batches: currentCourse.batches || [],
-                syllabus: currentCourse.syllabus || [],
-            });
-        }
-    }, [currentCourse]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -97,14 +107,6 @@ export default function EditCourse() {
             }
         });
     };
-
-    if (detailLoading) {
-        return (
-            <div className="flex justify-center py-12">
-                <span className="loading loading-spinner loading-lg"></span>
-            </div>
-        );
-    }
 
     return (
         <div className="max-w-4xl w-full">
@@ -389,7 +391,9 @@ export default function EditCourse() {
                                                                             if (mIdx === modIdx) {
                                                                                 const newLessons = mod.lessons.map((les, lIdx) => {
                                                                                     if (lIdx === lesIdx) {
-                                                                                        const { liveClassLink, liveClassDate, ...rest } = les;
+                                                                                        const rest = { ...les };
+                                                                                        delete rest.liveClassLink;
+                                                                                        delete rest.liveClassDate;
                                                                                         return rest;
                                                                                     }
                                                                                     return les;
@@ -434,7 +438,7 @@ export default function EditCourse() {
                                                                 />
                                                                 <input
                                                                     type="datetime-local"
-                                                                    value={lesson?.liveClassDate ? new Date(lesson.liveClassDate).toISOString().slice(0, 16) : ""}
+                                                                    value={formatLocalDateTime(lesson?.liveClassDate)}
                                                                     onChange={(e) => {
                                                                         const newSyllabus = form.syllabus.map((mod, mIdx) => {
                                                                             if (mIdx === modIdx) {
@@ -498,7 +502,8 @@ export default function EditCourse() {
                                                                             if (mIdx === modIdx) {
                                                                                 const newLessons = mod.lessons.map((les, lIdx) => {
                                                                                     if (lIdx === lesIdx) {
-                                                                                        const { assignmentPrompt, ...rest } = les;
+                                                                                        const rest = { ...les };
+                                                                                        delete rest.assignmentPrompt;
                                                                                         return rest;
                                                                                     }
                                                                                     return les;

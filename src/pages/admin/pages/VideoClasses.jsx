@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchCourses, fetchCourseById } from "../../../store/slices/coursesSlice";
+import { fetchCourses } from "../../../store/slices/coursesSlice";
 import { updateCourseAsync } from "../../../store/slices/adminSlice";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Video, Calendar, ExternalLink, Clock, Play, X, Monitor } from "lucide-react";
 
 export default function VideoClasses() {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const { courses, loading } = useSelector((state) => state.courses);
     const { updating } = useSelector((state) => state.admin);
     const [filter, setFilter] = useState("all"); // all, upcoming, past
@@ -101,7 +102,7 @@ export default function VideoClasses() {
             alert("Zoom meeting page opened. After creating the meeting, copy the meeting link and paste it in the course edit page.");
             setShowStartClassModal(false);
             // Navigate to edit course page
-            window.location.href = `/admin/courses/edit/${selectedClass.courseId}`;
+            navigate(`/admin/courses/edit/${selectedClass.courseId}`);
         } else {
             // No class selected - just open Zoom
             alert("Zoom meeting page opened. After creating the meeting, copy the meeting link and add it to a course lesson in the course edit page.");

@@ -1,12 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { createCourseAsync } from "../../../store/slices/adminSlice";
+import { createCourseAsync, clearError, clearSuccess } from "../../../store/slices/adminSlice";
 import { useNavigate } from "react-router-dom";
+
+const formatLocalDateTime = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
 
 export default function CreateCourse() {
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const { creating, success, error } = useSelector((state) => state.admin);
+
+    useEffect(() => {
+        dispatch(clearSuccess());
+        dispatch(clearError());
+        return () => {
+            dispatch(clearSuccess());
+            dispatch(clearError());
+        };
+    }, [dispatch]);
 
     const [form, setForm] = useState({
         title: "",
@@ -66,8 +83,11 @@ export default function CreateCourse() {
         };
 
         dispatch(createCourseAsync(payload)).then((result) => {
-            if (!result.payload?.message && !error) {
-                setTimeout(() => navigate("/admin/courses"), 1500);
+            if (!result.error) {
+                setTimeout(() => {
+                    dispatch(clearSuccess());
+                    navigate("/admin/courses");
+                }, 1500);
             }
         });
     };
@@ -363,7 +383,9 @@ export default function CreateCourse() {
                                                                             if (mIdx === modIdx) {
                                                                                 const newLessons = mod.lessons.map((les, lIdx) => {
                                                                                     if (lIdx === lesIdx) {
-                                                                                        const { liveClassLink, liveClassDate, ...rest } = les;
+                                                                                        const rest = { ...les };
+                                                                                        delete rest.liveClassLink;
+                                                                                        delete rest.liveClassDate;
                                                                                         return rest;
                                                                                     }
                                                                                     return les;
@@ -408,7 +430,7 @@ export default function CreateCourse() {
                                                                 />
                                                                 <input
                                                                     type="datetime-local"
-                                                                    value={lesson?.liveClassDate ? new Date(lesson.liveClassDate).toISOString().slice(0, 16) : ""}
+                                                                    value={formatLocalDateTime(lesson?.liveClassDate)}
                                                                     onChange={(e) => {
                                                                         const newSyllabus = form.syllabus.map((mod, mIdx) => {
                                                                             if (mIdx === modIdx) {
@@ -472,7 +494,8 @@ export default function CreateCourse() {
                                                                             if (mIdx === modIdx) {
                                                                                 const newLessons = mod.lessons.map((les, lIdx) => {
                                                                                     if (lIdx === lesIdx) {
-                                                                                        const { assignmentPrompt, ...rest } = les;
+                                                                                        const rest = { ...les };
+                                                                                        delete rest.assignmentPrompt;
                                                                                         return rest;
                                                                                     }
                                                                                     return les;
